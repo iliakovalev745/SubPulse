@@ -1,0 +1,6 @@
+fastapi
+uvicorn
+psycopg2-binary
+gigachat
+python-dotenv
+crawl4ai

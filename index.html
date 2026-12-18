@@ -1,0 +1,1363 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SubPulse — Умный подбор банковских подписок</title>
+  <style>
+    :root {
+      --nav-bg: #442B27;
+      --nav-active: #6B4A44;
+      --bg: #F6EFEA;
+      --card: #FFFFFF;
+      --text: #3B2723;
+      --muted: #7C6661;
+      --border: #E8DDD6;
+      --accent: #8B5E57;
+      --accent-hover: #734B45;
+      --price-color: #7A4942;
+      --powder-soft: #F7EBE8;
+      --powder-border: #DFC4BE;
+      --chip-bg: #F3EAE6;
+      --discount-red: #D32F2F;
+      --best-bg: #F2E7DF;
+      --radius: 14px;
+      --shadow: 0 4px 18px rgba(68, 43, 39, 0.06);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+      padding-bottom: 90px;
+    }
+
+    /* Тёмно-коричневая шапка */
+    header {
+      background: var(--nav-bg);
+      color: #fff;
+      position: sticky;
+      top: 0;
+      z-index: 40;
+    }
+    .header-inner {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 12px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+    .header-left {
+      display: flex;
+      align-items: center;
+      gap: 24px;
+      flex-wrap: wrap;
+    }
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 800;
+      font-size: 18px;
+      cursor: pointer;
+    }
+    .logo-icon {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: #E8CFCB;
+      color: var(--nav-bg);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 900;
+      font-size: 14px;
+    }
+    .top-nav {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .top-nav button {
+      background: transparent;
+      border: none;
+      color: #E6D6D2;
+      font-size: 14px;
+      font-weight: 500;
+      padding: 7px 14px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+    .top-nav button:hover { background: rgba(255, 255, 255, 0.08); }
+    .top-nav button.active { background: var(--nav-active); color: #fff; font-weight: 600; }
+
+    /* Пудровый Hero-блок с поиском */
+    .hero-band {
+      background: linear-gradient(135deg, #D9B8B4 0%, #EFE1DC 55%, #F4EAE6 100%);
+      padding: 36px 20px 32px;
+      text-align: center;
+    }
+    .hero-band h1 {
+      font-size: 28px;
+      font-weight: 800;
+      color: var(--text);
+      margin-bottom: 6px;
+    }
+    .hero-band p {
+      font-size: 14px;
+      color: var(--muted);
+      margin-bottom: 22px;
+    }
+    .search-bar {
+      max-width: 860px;
+      margin: 0 auto;
+      background: #fff;
+      border-radius: 12px;
+      padding: 6px 6px 6px 16px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      box-shadow: 0 6px 24px rgba(68, 43, 39, 0.1);
+    }
+    .search-bar input {
+      flex: 1;
+      border: none;
+      outline: none;
+      font-size: 14.5px;
+      color: var(--text);
+    }
+    .btn-accent {
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      border-radius: 9px;
+      padding: 10px 22px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s;
+      white-space: nowrap;
+    }
+    .btn-accent:hover { background: var(--accent-hover); }
+    .btn-accent:disabled { opacity: 0.6; cursor: wait; }
+
+    .btn-outline {
+      background: #fff;
+      color: var(--price-color);
+      border: 1px solid var(--powder-border);
+      border-radius: 9px;
+      padding: 8px 14px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s;
+      white-space: nowrap;
+    }
+    .btn-outline:hover { background: var(--powder-soft); border-color: var(--accent); }
+
+    /* Белая панель фильтров */
+    .filters-band {
+      background: #fff;
+      border-bottom: 1px solid var(--border);
+      padding: 16px 20px;
+    }
+    .filters-inner {
+      max-width: 1180px;
+      margin: 0 auto;
+    }
+    .filters-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      align-items: flex-end;
+      margin-bottom: 14px;
+    }
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      min-width: 190px;
+    }
+    .field label {
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--muted);
+    }
+    .field select,
+    .input-unit-wrap input {
+      width: 100%;
+      padding: 8px 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 13.5px;
+      color: var(--text);
+      background: #fff;
+      outline: none;
+    }
+    .field select:focus,
+    .input-unit-wrap input:focus {
+      border-color: var(--accent);
+    }
+    .input-unit-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+    .input-unit-wrap input {
+      padding-right: 48px;
+    }
+    .input-unit-suffix {
+      position: absolute;
+      right: 10px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted);
+      pointer-events: none;
+    }
+
+    .checkbox-field {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding-bottom: 8px;
+      font-size: 13.5px;
+      color: var(--text);
+      cursor: pointer;
+    }
+    .checkbox-field input { accent-color: var(--accent); width: 16px; height: 16px; }
+    .reset-filters-wrap {
+      margin-left: auto;
+      padding-bottom: 2px;
+    }
+
+    /* Быстрые чипсы категорий */
+    .chips-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .chip {
+      padding: 6px 14px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: #FAF6F4;
+      color: var(--muted);
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .chip:hover { border-color: var(--accent); color: var(--text); }
+    .chip.active {
+      background: #EEDAD5;
+      border-color: var(--accent);
+      color: var(--text);
+    }
+
+    /* Основной контент */
+    main {
+      max-width: 1180px;
+      margin: 24px auto 40px;
+      padding: 0 20px;
+    }
+    .page-section { display: none; }
+    .page-section.active { display: block; }
+
+    /* Баннер РЕКОМЕНДАЦИЯ */
+    .ai-banner {
+      display: none;
+      background: var(--powder-soft);
+      border: 1px solid var(--powder-border);
+      border-radius: 12px;
+      padding: 16px 20px;
+      margin-bottom: 22px;
+    }
+    .ai-banner.visible { display: block; }
+    .ai-banner-title {
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--price-color);
+      letter-spacing: 0.05em;
+      margin-bottom: 6px;
+    }
+    .ai-banner p { font-size: 14px; color: var(--text); }
+
+    /* Сетка карточек */
+    .cards-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+      gap: 18px;
+    }
+    .sub-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 14px;
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+    .sub-card.in-compare {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 2px rgba(139, 94, 87, 0.2);
+    }
+    .card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+    .bank-sub-title {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--muted);
+    }
+    .match-badge {
+      font-size: 11.5px;
+      font-weight: 700;
+      background: var(--chip-bg);
+      color: var(--price-color);
+      padding: 4px 9px;
+      border-radius: 6px;
+      white-space: nowrap;
+    }
+    .price-row { margin-top: 4px; }
+    .price-note { display: inline-block; margin-left: 6px; color: var(--muted); font-size: 11px; font-weight: 500; }
+    .price-val {
+      font-size: 22px;
+      font-weight: 800;
+      color: var(--price-color);
+    }
+    .trial-badge {
+      display: inline-block;
+      margin-top: 6px;
+      font-size: 11.5px;
+      font-weight: 600;
+      background: #F4ECE7;
+      color: #6B4F49;
+      padding: 3px 9px;
+      border-radius: 6px;
+    }
+    .card-divider {
+      height: 1px;
+      background: var(--border);
+      margin: 12px 0;
+    }
+
+    /* Оформленные ИИ условия */
+    .formatted-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .f-item-cat {
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--text);
+      margin-bottom: 2px;
+    }
+    .f-item-text {
+      font-size: 13px;
+      color: #574541;
+      line-height: 1.4;
+    }
+    .discount-badge {
+      display: inline-block;
+      background: var(--discount-red);
+      color: #fff;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 5px;
+      margin-bottom: 4px;
+    }
+
+    /* Кнопки и ссылка внизу карточки */
+    .card-footer {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .card-actions {
+      display: flex;
+      gap: 8px;
+    }
+    .btn-all-conds {
+      flex: 1;
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      border-radius: 9px;
+      padding: 10px 12px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+    .btn-all-conds:hover { background: var(--accent-hover); }
+
+    .btn-compare {
+      background: var(--powder-soft);
+      color: var(--price-color);
+      border: 1px solid var(--powder-border);
+      border-radius: 9px;
+      padding: 10px 12px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s;
+      white-space: nowrap;
+    }
+    .btn-compare:hover { border-color: var(--accent); background: #EFE0DC; }
+    .btn-compare.selected {
+      background: var(--nav-bg);
+      color: #fff;
+      border-color: var(--nav-bg);
+    }
+
+    .bank-ext-link {
+      display: block;
+      text-align: center;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--price-color);
+      text-decoration: none;
+      padding: 8px 10px;
+      border-radius: 9px;
+      background: #FAF6F4;
+      border: 1px solid var(--border);
+      transition: background 0.15s, border-color 0.15s;
+    }
+    .bank-ext-link:hover {
+      background: var(--powder-soft);
+      border-color: var(--accent);
+    }
+
+    /* Плавающая панель сравнения */
+    .compare-bar {
+      position: fixed;
+      bottom: 18px;
+      left: 50%;
+      transform: translateX(-50%) translateY(140%);
+      width: min(1140px, calc(100% - 32px));
+      background: var(--nav-bg);
+      color: #fff;
+      border-radius: 14px;
+      padding: 12px 18px;
+      box-shadow: 0 12px 32px rgba(45, 28, 25, 0.35);
+      z-index: 60;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+      transition: transform 0.25s ease;
+    }
+    .compare-bar.visible { transform: translateX(-50%) translateY(0); }
+    .compare-items-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      flex: 1;
+    }
+    .compare-counter {
+      font-size: 13px;
+      font-weight: 700;
+      color: #E8CFCB;
+      margin-right: 4px;
+    }
+    .compare-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(255, 255, 255, 0.14);
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-weight: 600;
+    }
+    .compare-pill button {
+      background: none;
+      border: none;
+      color: #F3D9D5;
+      font-size: 15px;
+      line-height: 1;
+      cursor: pointer;
+    }
+    .compare-pill button:hover { color: #fff; }
+    .compare-bar-actions {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+    .btn-bar-reset {
+      background: transparent;
+      color: #E6D6D2;
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      border-radius: 9px;
+      padding: 9px 14px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn-bar-reset:hover { background: rgba(255, 255, 255, 0.1); color: #fff; }
+    .btn-bar-go {
+      background: #E8CFCB;
+      color: var(--nav-bg);
+      border: none;
+      border-radius: 9px;
+      padding: 9px 18px;
+      font-size: 13.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn-bar-go:hover { background: #F5E5E2; }
+
+    /* Уведомление об ошибках / статусе (Toast) */
+    .toast {
+      position: fixed;
+      top: 72px;
+      right: 20px;
+      max-width: 380px;
+      padding: 12px 16px;
+      border-radius: 10px;
+      font-size: 13.5px;
+      font-weight: 600;
+      color: #fff;
+      background: var(--nav-bg);
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.22);
+      z-index: 150;
+      opacity: 0;
+      transform: translateY(-10px);
+      pointer-events: none;
+      transition: all 0.22s ease;
+    }
+    .toast.show { opacity: 1; transform: translateY(0); }
+    .toast.error { background: var(--discount-red); }
+
+    /* Модальные окна */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(45, 28, 25, 0.55);
+      z-index: 100;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-box {
+      background: #fff;
+      border-radius: 16px;
+      max-width: 720px;
+      width: 100%;
+      max-height: 85vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.25);
+    }
+    .modal-box.wide { max-width: 980px; }
+    .modal-header {
+      padding: 16px 22px;
+      background: var(--powder-soft);
+      border-bottom: 1px solid var(--powder-border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+    .modal-close {
+      background: none;
+      border: none;
+      font-size: 26px;
+      color: var(--muted);
+      cursor: pointer;
+      line-height: 1;
+    }
+    .modal-tabs {
+      display: flex;
+      gap: 8px;
+      padding: 12px 22px 0;
+      background: #fff;
+    }
+    .modal-cat-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      padding: 10px 22px 10px;
+      background: #fff;
+      border-bottom: 1px solid var(--border);
+    }
+    .modal-cat-chips .chip {
+      padding: 4px 11px;
+      font-size: 12px;
+    }
+    .modal-body {
+      padding: 16px 22px 22px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .modal-group-title {
+      font-size: 13px;
+      font-weight: 800;
+      color: var(--price-color);
+      margin-top: 6px;
+      margin-bottom: 2px;
+    }
+    .modal-cond-item {
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: #FAF6F4;
+      border: 1px solid var(--border);
+      font-size: 13.5px;
+    }
+
+    /* Таблица сравнения */
+    .compare-table-wrap { overflow-x: auto; }
+    .compare-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13.5px;
+    }
+    .compare-table th, .compare-table td {
+      border: 1px solid var(--border);
+      padding: 12px 14px;
+      text-align: left;
+      vertical-align: top;
+    }
+    .compare-table th {
+      background: var(--powder-soft);
+      color: var(--text);
+      font-weight: 700;
+    }
+    .compare-table td.param-col {
+      width: 190px;
+      font-weight: 700;
+      color: var(--muted);
+      background: #FAF6F4;
+    }
+    .best-cell {
+      background: var(--best-bg);
+      font-weight: 700;
+      color: var(--price-color);
+    }
+    .compare-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .compare-list li {
+      line-height: 1.4;
+      padding-bottom: 6px;
+      border-bottom: 1px dashed var(--border);
+    }
+    .compare-list li:last-child {
+      padding-bottom: 0;
+      border-bottom: none;
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="header-inner">
+      <div class="header-left">
+        <div class="logo" onclick="switchPage('picker')">
+          <div class="logo-icon">∿</div>
+          <span>SubPulse</span>
+        </div>
+        <nav class="top-nav">
+          <button class="active" data-page="picker" onclick="switchPage('picker')">Подбор подписок</button>
+          <button data-page="catalog" onclick="switchPage('catalog')">Подписки банков</button>
+        </nav>
+      </div>
+    </div>
+  </header>
+
+  <div id="toast" class="toast"></div>
+
+  <!-- 1. ПОДБОР ПОДПИСОК -->
+  <section id="page-picker" class="page-section active">
+    <div class="hero-band">
+      <h1>Умный подбор банковских подписок</h1>
+      <p>Сравнение тарифов, лимитов и кэшбэка на основе актуальных данных</p>
+      <div class="search-bar">
+        <input id="aiQuery" type="text" placeholder="Например: найди музыку и кино до 400 рублей, кэшбэк на продукты..." onkeydown="if(event.key==='Enter') runRecommend()" />
+        <button id="searchBtn" class="btn-accent" onclick="runRecommend()">Подобрать</button>
+      </div>
+    </div>
+
+    <div class="filters-band">
+      <div class="filters-inner">
+        <div class="filters-row">
+          <div class="field">
+            <label for="categorySelect">Категория</label>
+            <select id="categorySelect" onchange="syncChipsFromSelect(); runRecommend()"></select>
+          </div>
+          <div class="field">
+            <label for="maxPrice">Бюджет</label>
+            <div class="input-unit-wrap">
+              <input
+                id="maxPrice"
+                type="number"
+                min="0"
+                step="50"
+                list="pricePresets"
+                placeholder="Любой бюджет"
+                oninput="debouncedRecommend()"
+                onchange="runRecommend()"
+                onkeydown="if(event.key==='Enter') runRecommend()"
+              />
+              <span class="input-unit-suffix">₽/мес</span>
+            </div>
+            <datalist id="pricePresets">
+              <option value="200">До 200 ₽/мес</option>
+              <option value="300">До 300 ₽/мес</option>
+              <option value="400">До 400 ₽/мес</option>
+              <option value="500">До 500 ₽/мес</option>
+              <option value="3000">До 3 000 ₽/мес</option>
+            </datalist>
+          </div>
+          <div class="field">
+            <label for="minPercent">Мин. % по накопительному счёту</label>
+            <div class="input-unit-wrap">
+              <input
+                id="minPercent"
+                type="number"
+                min="0"
+                max="30"
+                step="0.5"
+                list="percentPresets"
+                placeholder="Любая ставка"
+                oninput="debouncedRecommend()"
+                onchange="runRecommend()"
+                onkeydown="if(event.key==='Enter') runRecommend()"
+              />
+              <span class="input-unit-suffix">% год.</span>
+            </div>
+            <datalist id="percentPresets">
+              <option value="5">От 5% годовых</option>
+              <option value="8">От 8% годовых</option>
+              <option value="10">От 10% годовых</option>
+              <option value="13">От 13% годовых</option>
+            </datalist>
+          </div>
+          <label class="checkbox-field">
+            <input id="trialOnly" type="checkbox" onchange="runRecommend()" />
+            <span>Только с пробным периодом</span>
+          </label>
+          <div class="reset-filters-wrap">
+            <button type="button" class="btn-outline" onclick="resetFilters()">Сбросить фильтры</button>
+          </div>
+        </div>
+
+        <div class="chips-row" id="categoryChips"></div>
+      </div>
+    </div>
+
+    <main>
+      <div id="aiBanner" class="ai-banner">
+        <div class="ai-banner-title">✦ РЕКОМЕНДАЦИЯ</div>
+        <p id="aiBannerText"></p>
+      </div>
+      <div id="pickerResults" class="cards-grid"></div>
+    </main>
+  </section>
+
+  <!-- 2. ПОДПИСКИ БАНКОВ (КАТАЛОГ) -->
+  <section id="page-catalog" class="page-section">
+    <main>
+      <h2 style="margin-bottom: 14px;">Все подписки банков</h2>
+      <div id="bankChips" class="chips-row" style="margin-bottom: 20px;"></div>
+      <div id="catalogGrid" class="cards-grid"></div>
+    </main>
+  </section>
+
+  <!-- ПЛАВАЮЩАЯ ПАНЕЛЬ СРАВНЕНИЯ -->
+  <div id="compareBar" class="compare-bar">
+    <div class="compare-items-wrap" id="comparePills"></div>
+    <div class="compare-bar-actions">
+      <button type="button" class="btn-bar-reset" onclick="resetCompare()">Сбросить всё</button>
+      <button type="button" class="btn-bar-go" onclick="openCompareModal()">Сравнить</button>
+    </div>
+  </div>
+
+  <!-- МОДАЛЬНОЕ ОКНО: ВСЕ УСЛОВИЯ -->
+  <div class="modal-backdrop" id="condModal" onclick="if(event.target===this) closeModal('condModal')">
+    <div class="modal-box">
+      <div class="modal-header">
+        <div>
+          <div id="modalBank" style="font-size:12px; color:var(--muted); font-weight:600;"></div>
+          <h3 id="modalTitle" style="font-size:18px; color:var(--text);"></h3>
+        </div>
+        <button class="modal-close" onclick="closeModal('condModal')">&times;</button>
+      </div>
+      <div class="modal-tabs" id="modalTabs"></div>
+      <div class="modal-cat-chips" id="modalCatChips"></div>
+      <div class="modal-body" id="modalBody"></div>
+    </div>
+  </div>
+
+  <!-- МОДАЛЬНОЕ ОКНО: ТАБЛИЦА СРАВНЕНИЯ -->
+  <div class="modal-backdrop" id="compareModal" onclick="if(event.target===this) closeModal('compareModal')">
+    <div class="modal-box wide">
+      <div class="modal-header">
+        <div>
+          <div style="font-size:12px; color:var(--muted); font-weight:600;">Сравнение выбранных подписок</div>
+          <h3 style="font-size:18px; color:var(--text);">Сводная таблица условий</h3>
+        </div>
+        <div style="display:flex; gap:10px; align-items:center;">
+          <button type="button" class="btn-outline" onclick="resetCompare(); closeModal('compareModal')">Сбросить всё</button>
+          <button class="modal-close" onclick="closeModal('compareModal')">&times;</button>
+        </div>
+      </div>
+      <div class="modal-body">
+        <div class="compare-table-wrap" id="compareTableWrap"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const MAX_COMPARE = 3;
+    const MIN_COMPARE = 2;
+
+    const CATEGORY_ORDER = [
+      "discounts",
+      "cashback",
+      "savings",
+      "transfers",
+      "delivery",
+      "streaming",
+      "mobile",
+      "travel",
+      "installment",
+      "lifestyle",
+      "service",
+      "insurance",
+      "investments",
+      "business",
+      "tariff",
+    ];
+
+    let categoriesMap = {};
+    let allSubscriptions = [];
+    let subsById = {};
+    let selectedBank = "all";
+    let compareIds = [];
+    let activeModalSubId = null;
+    let activeModalTab = "all";
+    let activeModalCategory = "all";
+    let toastTimer = null;
+    let debounceTimer = null;
+
+    function escapeHtml(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function getCategoryKey(benefit) {
+      if (benefit && benefit.benefit_type === "discount") return "discounts";
+      return (benefit && benefit.category) || "service";
+    }
+
+    function getCategoryLabel(catKey) {
+      if (catKey === "discounts") return "Скидки";
+      return categoriesMap[catKey] || catKey;
+    }
+
+    function getCategoryRank(catKey) {
+      const idx = CATEGORY_ORDER.indexOf(catKey);
+      return idx === -1 ? CATEGORY_ORDER.length : idx;
+    }
+
+    function groupBenefitsOrdered(benefits) {
+      const map = new Map();
+      (benefits || []).forEach(b => {
+        const key = getCategoryKey(b);
+        if (!map.has(key)) map.set(key, []);
+        map.get(key).push(b);
+      });
+      return Array.from(map.entries()).sort((a, b) => {
+        const r = getCategoryRank(a[0]) - getCategoryRank(b[0]);
+        if (r !== 0) return r;
+        return getCategoryLabel(a[0]).localeCompare(getCategoryLabel(b[0]), "ru");
+      });
+    }
+
+    function showToast(message, isError = false) {
+      const el = document.getElementById("toast");
+      el.textContent = message;
+      el.className = "toast show" + (isError ? " error" : "");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.remove("show"), 3200);
+    }
+
+    function debouncedRecommend() {
+      clearTimeout(debounceTimer);
+      debounceTimer = setTimeout(() => runRecommend(), 450);
+    }
+
+    function switchPage(pageId) {
+      document.querySelectorAll(".page-section").forEach(s => s.classList.remove("active"));
+      document.getElementById("page-" + pageId).classList.add("active");
+      document.querySelectorAll(".top-nav button").forEach(b => b.classList.toggle("active", b.dataset.page === pageId));
+      if (pageId === "catalog") renderCatalog();
+    }
+
+    function renderCategoryChips() {
+      const box = document.getElementById("categoryChips");
+      const current = document.getElementById("categorySelect").value;
+      box.innerHTML = Object.entries(categoriesMap).map(([k, v]) => `
+        <button class="chip ${current === k ? "active" : ""}" onclick="selectCategoryChip('${k}')">
+          ${k === "all" ? "Все" : escapeHtml(v)}
+        </button>
+      `).join("");
+    }
+
+    function selectCategoryChip(cat) {
+      document.getElementById("categorySelect").value = cat;
+      renderCategoryChips();
+      runRecommend();
+    }
+
+    function syncChipsFromSelect() {
+      renderCategoryChips();
+    }
+
+    function resetFilters() {
+      document.getElementById("aiQuery").value = "";
+      document.getElementById("categorySelect").value = "all";
+      document.getElementById("maxPrice").value = "";
+      document.getElementById("minPercent").value = "";
+      document.getElementById("trialOnly").checked = false;
+      renderCategoryChips();
+      document.getElementById("aiBanner").classList.remove("visible");
+      renderCards("pickerResults", allSubscriptions, false);
+      showToast("Фильтры сброшены");
+    }
+
+    /* ---------- ЛОГИКА СРАВНЕНИЯ И ОБРАБОТКА ОШИБОК ---------- */
+
+    function toggleCompare(subId) {
+      const id = Number(subId);
+      const idx = compareIds.indexOf(id);
+
+      if (idx !== -1) {
+        compareIds.splice(idx, 1);
+      } else {
+        if (compareIds.length >= MAX_COMPARE) {
+          showToast(`Можно сравнить максимум ${MAX_COMPARE} подписки одновременно. Уберите одну или нажмите «Сбросить всё».`, true);
+          return;
+        }
+        compareIds.push(id);
+      }
+      updateCompareUI();
+    }
+
+    function resetCompare() {
+      if (!compareIds.length) return;
+      compareIds = [];
+      updateCompareUI();
+      showToast("Выборка для сравнения сброшена");
+    }
+
+    function updateCompareUI() {
+      document.querySelectorAll(".sub-card[data-sub-id]").forEach(card => {
+        const id = Number(card.dataset.subId);
+        const isSel = compareIds.includes(id);
+        card.classList.toggle("in-compare", isSel);
+        const btn = card.querySelector(".btn-compare");
+        if (btn) {
+          btn.classList.toggle("selected", isSel);
+          btn.textContent = isSel ? "✓ В сравнении" : "Сравнить";
+        }
+      });
+
+      const bar = document.getElementById("compareBar");
+      const pillsBox = document.getElementById("comparePills");
+      bar.classList.toggle("visible", compareIds.length > 0);
+
+      if (!compareIds.length) {
+        pillsBox.innerHTML = "";
+        return;
+      }
+
+      const pillsHtml = compareIds.map(id => {
+        const sub = subsById[id];
+        if (!sub) return "";
+        return `
+          <span class="compare-pill">
+            ${escapeHtml(sub.subscription_name)}
+            <button type="button" title="Убрать" onclick="toggleCompare(${id})">&times;</button>
+          </span>
+        `;
+      }).join("");
+
+      pillsBox.innerHTML = `<span class="compare-counter">Выбрано ${compareIds.length} из ${MAX_COMPARE}:</span>${pillsHtml}`;
+    }
+
+    function getMaxSavingsPct(sub) {
+      let maxPct = 0;
+      (sub.benefits || []).forEach(b => {
+        if (b.category === "savings" && (b.unit || "").toLowerCase() === "%" && b.value_numeric != null) {
+          if (b.value_numeric > maxPct) maxPct = b.value_numeric;
+        }
+      });
+      return maxPct > 0 ? maxPct : null;
+    }
+
+    function openCompareModal() {
+      if (compareIds.length < MIN_COMPARE) {
+        showToast(`Выберите минимум ${MIN_COMPARE} подписки для сравнения (сейчас выбрано: ${compareIds.length}).`, true);
+        return;
+      }
+
+      const items = compareIds.map(id => subsById[id]).filter(Boolean);
+      if (items.length < MIN_COMPARE) {
+        showToast("Не удалось загрузить данные выбранных подписок. Попробуйте сбросить выбор.", true);
+        return;
+      }
+
+      const minPrice = Math.min(...items.map(s => s.price_monthly));
+      const maxTrial = Math.max(...items.map(s => s.trial_period_days || 0));
+
+      const headersHtml = items.map(s => `
+        <th>
+          <div style="font-size:11.5px; color:var(--muted);">${escapeHtml(s.bank_name)}</div>
+          <div style="font-size:15px;">${escapeHtml(s.subscription_name)}</div>
+        </th>
+      `).join("");
+
+      const priceRow = items.map(s => `
+        <td class="${s.price_monthly === minPrice ? "best-cell" : ""}">
+          ${escapeHtml(s.price_label || `${Math.round(s.price_monthly)} ₽/мес`)} ${s.price_note ? `<span class="price-note">${escapeHtml(s.price_note)}</span>` : ""} ${!s.price_is_dictionary && s.price_monthly === minPrice ? "★" : ""}
+        </td>
+      `).join("");
+
+      const trialRow = items.map(s => {
+        const days = s.trial_period_days || 0;
+        const isBest = maxTrial > 0 && days === maxTrial;
+        return `<td class="${isBest ? "best-cell" : ""}">${days ? days + " дн." : "Нет"}</td>`;
+      }).join("");
+
+      const savingsRow = items.map(s => {
+        const pct = getMaxSavingsPct(s);
+        return `<td>${pct ? "до " + pct + "% годовых" : "По условиям банка"}</td>`;
+      }).join("");
+
+      // Строки сравнения по категориям в едином порядке
+      const groupedBySub = items.map(s => {
+        const map = new Map();
+        groupBenefitsOrdered(s.benefits || []).forEach(([catKey, list]) => {
+          map.set(catKey, list);
+        });
+        return map;
+      });
+
+      const allCatKeys = Array.from(
+        new Set(groupedBySub.flatMap(m => Array.from(m.keys())))
+      ).sort((a, b) => {
+        const r = getCategoryRank(a) - getCategoryRank(b);
+        if (r !== 0) return r;
+        return getCategoryLabel(a).localeCompare(getCategoryLabel(b), "ru");
+      });
+
+      const categoryRowsHtml = allCatKeys.map(catKey => {
+        const cells = groupedBySub.map(map => {
+          const list = map.get(catKey) || [];
+          if (!list.length) return "<td style='color:var(--muted)'>—</td>";
+          return `
+            <td>
+              <ul class="compare-list">
+                ${list.map(b => {
+                  const badge = b.benefit_type === "discount"
+                    ? `<span class="discount-badge" style="margin-right:6px;">Скидка</span>`
+                    : "";
+                  return `<li>${badge}${escapeHtml(b.conditions)}</li>`;
+                }).join("")}
+              </ul>
+            </td>
+          `;
+        }).join("");
+        return `<tr><td class="param-col">${escapeHtml(getCategoryLabel(catKey))}</td>${cells}</tr>`;
+      }).join("");
+
+      const countRow = items.map(s => `<td>${s.total_benefits_in_db || (s.benefits || []).length} условий</td>`).join("");
+
+      document.getElementById("compareTableWrap").innerHTML = `
+        <table class="compare-table">
+          <thead>
+            <tr>
+              <th style="width:190px;">Параметр</th>
+              ${headersHtml}
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td class="param-col">Стоимость</td>${priceRow}</tr>
+            <tr><td class="param-col">Пробный период</td>${trialRow}</tr>
+            <tr><td class="param-col">Накопительный счёт</td>${savingsRow}</tr>
+            ${categoryRowsHtml}
+            <tr><td class="param-col">Всего в базе</td>${countRow}</tr>
+          </tbody>
+        </table>
+      `;
+
+      document.getElementById("compareModal").classList.add("open");
+    }
+
+    /* ---------- РЕНДЕР КАРТОЧЕК ---------- */
+
+    function renderCards(containerId, items, showMatch = true) {
+      const box = document.getElementById(containerId);
+      if (!items || !items.length) {
+        box.innerHTML = "<p style='color:var(--muted)'>Подписки не найдены.</p>";
+        return;
+      }
+
+      box.innerHTML = items.map(sub => {
+        subsById[sub.id] = sub;
+        const isSelected = compareIds.includes(sub.id);
+        const priceTxt = sub.price_label || `${Math.round(sub.price_monthly)} ₽/мес`;
+        const priceNoteHtml = sub.price_note
+          ? `<span class="price-note">${escapeHtml(sub.price_note)}</span>`
+          : "";
+        const trialHtml = sub.trial_period_days
+          ? `<div class="trial-badge">Пробный период: ${sub.trial_period_days} дн.</div>`
+          : "";
+        const matchHtml = showMatch && sub.match_score
+          ? `<span class="match-badge">${sub.match_score}% совпадение</span>`
+          : "";
+
+        const formattedItems = (sub.formatted_benefits || []).slice().sort((a, b) => {
+          const ka = a.type === "discount" ? "discounts" : (a.category || "service");
+          const kb = b.type === "discount" ? "discounts" : (b.category || "service");
+          return getCategoryRank(ka) - getCategoryRank(kb);
+        });
+
+        const formattedHtml = formattedItems.map(item => {
+          if (item.type === "discount") {
+            return `
+              <div>
+                <span class="discount-badge">Скидка</span>
+                <div class="f-item-text">${escapeHtml(item.text)}</div>
+              </div>
+            `;
+          }
+          return `
+            <div>
+              <div class="f-item-cat">${escapeHtml(item.category)}</div>
+              <div class="f-item-text">${escapeHtml(item.text)}</div>
+            </div>
+          `;
+        }).join("");
+
+        const totalCnt = sub.total_benefits_in_db || (sub.benefits || []).length;
+        const bankLinkHtml = sub.source_url
+          ? `<a class="bank-ext-link" href="${escapeHtml(sub.source_url)}" target="_blank" rel="noopener noreferrer">Перейти на сайт банка ↗</a>`
+          : "";
+
+        return `
+          <article class="sub-card ${isSelected ? "in-compare" : ""}" data-sub-id="${sub.id}">
+            <div>
+              <div class="card-top">
+                <span class="bank-sub-title">${escapeHtml(sub.bank_name)} • ${escapeHtml(sub.subscription_name)}</span>
+                ${matchHtml}
+              </div>
+              <div class="price-row">
+                <div class="price-val">${priceTxt} ${priceNoteHtml}</div>
+                ${trialHtml}
+              </div>
+              <div class="card-divider"></div>
+              <div class="formatted-list">${formattedHtml}</div>
+            </div>
+            <div class="card-footer">
+              <div class="card-actions">
+                <button type="button" class="btn-all-conds" onclick="openCondModal(${sub.id})">Все условия (${totalCnt})</button>
+                <button type="button" class="btn-compare ${isSelected ? "selected" : ""}" onclick="toggleCompare(${sub.id})">
+                  ${isSelected ? "✓ В сравнении" : "Сравнить"}
+                </button>
+              </div>
+              ${bankLinkHtml}
+            </div>
+          </article>
+        `;
+      }).join("");
+    }
+
+    /* ---------- МОДАЛЬНОЕ ОКНО: ВСЕ УСЛОВИЯ ---------- */
+
+    function openCondModal(subId) {
+      const sub = subsById[subId];
+      if (!sub) return;
+      activeModalSubId = subId;
+      activeModalTab = "all";
+      activeModalCategory = "all";
+      document.getElementById("modalBank").textContent = `${sub.bank_name} • ${sub.price_label || `${Math.round(sub.price_monthly)} ₽/мес`}${sub.price_note ? ` • ${sub.price_note}` : ""}`;
+      document.getElementById("modalTitle").textContent = sub.subscription_name;
+      renderCondModalContent();
+      document.getElementById("condModal").classList.add("open");
+    }
+
+    function setCondModalTab(tab) {
+      activeModalTab = tab;
+      activeModalCategory = "all";
+      renderCondModalContent();
+    }
+
+    function setCondModalCategory(cat) {
+      activeModalCategory = cat;
+      renderCondModalContent();
+    }
+
+    function renderCondModalContent() {
+      const sub = subsById[activeModalSubId];
+      if (!sub) return;
+      const all = sub.benefits || [];
+      const coreCnt = all.filter(b => b.benefit_type !== "discount").length;
+      const discCnt = all.filter(b => b.benefit_type === "discount").length;
+
+      document.getElementById("modalTabs").innerHTML = `
+        <button class="chip ${activeModalTab === "all" ? "active" : ""}" onclick="setCondModalTab('all')">Все (${all.length})</button>
+        <button class="chip ${activeModalTab === "core" ? "active" : ""}" onclick="setCondModalTab('core')">Условия (${coreCnt})</button>
+        <button class="chip ${activeModalTab === "discount" ? "active" : ""}" onclick="setCondModalTab('discount')">Скидки (${discCnt})</button>
+      `;
+
+      const byType = all.filter(b => {
+        if (activeModalTab === "core") return b.benefit_type !== "discount";
+        if (activeModalTab === "discount") return b.benefit_type === "discount";
+        return true;
+      });
+
+      const grouped = groupBenefitsOrdered(byType);
+      const catCounts = Object.fromEntries(grouped.map(([k, list]) => [k, list.length]));
+
+      if (activeModalCategory !== "all" && !catCounts[activeModalCategory]) {
+        activeModalCategory = "all";
+      }
+
+      const catChipsBox = document.getElementById("modalCatChips");
+      if (grouped.length > 1) {
+        catChipsBox.style.display = "flex";
+        catChipsBox.innerHTML = `
+          <button class="chip ${activeModalCategory === "all" ? "active" : ""}" onclick="setCondModalCategory('all')">
+            Все категории
+          </button>
+          ${grouped.map(([cat, list]) => `
+            <button class="chip ${activeModalCategory === cat ? "active" : ""}" onclick="setCondModalCategory('${escapeHtml(cat)}')">
+              ${escapeHtml(getCategoryLabel(cat))} (${list.length})
+            </button>
+          `).join("")}
+        `;
+      } else {
+        catChipsBox.style.display = "none";
+        catChipsBox.innerHTML = "";
+      }
+
+      const visibleGroups = activeModalCategory === "all"
+        ? grouped
+        : grouped.filter(([cat]) => cat === activeModalCategory);
+
+      document.getElementById("modalBody").innerHTML = visibleGroups.length
+        ? visibleGroups.map(([cat, list]) => `
+            <div class="modal-group-title">${escapeHtml(getCategoryLabel(cat))} (${list.length})</div>
+            ${list.map(b => {
+              const badge = b.benefit_type === "discount"
+                ? `<span class="discount-badge" style="margin-right:6px;">Скидка</span>`
+                : "";
+              return `<div class="modal-cond-item">${badge}${escapeHtml(b.conditions)}</div>`;
+            }).join("")}
+          `).join("")
+        : "<p style='color:var(--muted)'>В этой категории условий нет.</p>";
+    }
+
+    function closeModal(modalId) {
+      document.getElementById(modalId).classList.remove("open");
+    }
+
+    /* ---------- ЗАПРОСЫ К СЕРВЕРУ ---------- */
+
+    async function runRecommend() {
+      const btn = document.getElementById("searchBtn");
+      btn.disabled = true;
+      btn.textContent = "Ищем...";
+      try {
+        const maxPriceRaw = document.getElementById("maxPrice").value.trim();
+        const minPctRaw = document.getElementById("minPercent").value.trim();
+        const maxPriceVal = maxPriceRaw !== "" && !isNaN(Number(maxPriceRaw)) ? parseFloat(maxPriceRaw) : null;
+        const minPctVal = minPctRaw !== "" && !isNaN(Number(minPctRaw)) ? parseFloat(minPctRaw) : null;
+
+        const res = await fetch("/api/recommend", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            category: document.getElementById("categorySelect").value,
+            max_price: maxPriceVal,
+            min_percent: minPctVal,
+            trial_only: document.getElementById("trialOnly").checked,
+            ai_query: document.getElementById("aiQuery").value.trim()
+          })
+        });
+        const data = await res.json();
+        const banner = document.getElementById("aiBanner");
+        document.getElementById("aiBannerText").textContent = data.ai_summary || "";
+        banner.classList.toggle("visible", Boolean(data.ai_summary));
+        renderCards("pickerResults", data.results || [], true);
+      } catch (e) {
+        showToast("Ошибка соединения с сервером. Проверьте, запущен ли app.py.", true);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Подобрать";
+      }
+    }
+
+    function renderCatalog() {
+      const banks = ["all", ...new Set(allSubscriptions.map(s => s.bank_name))];
+      document.getElementById("bankChips").innerHTML = banks.map(b => `
+        <button class="chip ${selectedBank === b ? "active" : ""}" onclick="selectedBank='${escapeHtml(b)}'; renderCatalog()">
+          ${b === "all" ? "Все банки" : escapeHtml(b)}
+        </button>
+      `).join("");
+      const filtered = selectedBank === "all" ? allSubscriptions : allSubscriptions.filter(s => s.bank_name === selectedBank);
+      renderCards("catalogGrid", filtered, false);
+    }
+
+    async function init() {
+      try {
+        const [metaRes, subsRes] = await Promise.all([fetch("/api/meta"), fetch("/api/subscriptions")]);
+        const meta = await metaRes.json();
+        const subsData = await subsRes.json();
+        categoriesMap = meta.categories || {};
+        allSubscriptions = subsData.subscriptions || [];
+        allSubscriptions.forEach(s => { subsById[s.id] = s; });
+
+        const select = document.getElementById("categorySelect");
+        select.innerHTML = Object.entries(categoriesMap).map(([k, v]) => `<option value="${k}">${escapeHtml(v)}</option>`).join("");
+        renderCategoryChips();
+
+        renderCards("pickerResults", allSubscriptions, false);
+      } catch (e) {
+        document.getElementById("pickerResults").innerHTML = "<p style='color:var(--discount-red)'>Не удалось загрузить подписки. Проверьте, запущен ли app.py.</p>";
+      }
+    }
+
+    init();
+  </script>
+</body>
+</html>
